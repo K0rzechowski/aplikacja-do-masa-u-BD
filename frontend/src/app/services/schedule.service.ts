@@ -2,7 +2,6 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
-import { OptimizedScheduleResponse } from '../models/optaplanner/optimized-schedule-response';
 import { GenerateShiftRequest, GenerateShiftResponse } from '../models/optaplanner/generate-shift';
 import { Shift } from '../models/shift';
 import { ReservationService } from './reservation.service';
@@ -13,7 +12,6 @@ import { Reservation } from '../models/reservation';
 })
 export class ScheduleService {
 
-  private baseUrl = `${environment.baseUrl}/schedule`;
   private shiftUrl = `${environment.baseUrl}/shifts`;
 
   constructor(
@@ -26,12 +24,12 @@ export class ScheduleService {
     return this.httpClient.post<GenerateShiftResponse>(`${this.shiftUrl}/generate`, body);
   }
 
-  getOptimizedSchedule(companyId: string, startTime: string, endTime: string): Observable<OptimizedScheduleResponse> {
+  getShiftsByCompany(companyId: string, startTime: string, endTime: string): Observable<Shift[]> {
     const params = new HttpParams()
       .set('startTime', startTime)
       .set('endTime', endTime);
 
-    return this.httpClient.get<OptimizedScheduleResponse>(`${this.baseUrl}/company/${companyId}`, { params: params });
+    return this.httpClient.get<Shift[]>(`${this.shiftUrl}/company/${companyId}`, { params: params });
   }
 
   getShiftsByBranchOffice(branchOfficeId: string, startTime: string, endTime: string): Observable<Shift[]> {

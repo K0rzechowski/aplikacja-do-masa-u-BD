@@ -28,7 +28,7 @@ services:
       - ../frontend:/app
 
   db:
-    image: postgres:17
+    image: postgres:16
     container_name: db
     env_file:
       - .env

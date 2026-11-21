@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, inject, ElementRef, ViewChild } from '@an
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Timeline } from 'vis-timeline/peer';
 import { DataSet } from 'vis-data/peer';
-import { OptimizedShift } from '../../models/optaplanner/optimized-shifts';
+import { Shift } from '../../models/shift';
 import { ScheduleService } from '../../services/schedule.service';
 import { AlertService } from '../../services/alert.service';
 import { CommonModule } from '@angular/common';
@@ -26,10 +26,8 @@ export class ScheduleOptimizerComponent {
   isAdmin: boolean | undefined;
   isEmployee: boolean | undefined;
 
-  optimizedShifts: OptimizedShift[] = [];
-  optimizationResult: string = '';
-  optimizationScore: string = '';
-  currentEmployeeShifts: OptimizedShift[] = [];
+  shifts: Shift[] = [];
+  currentEmployeeShifts: Shift[] = [];
 
   currentWeekStart: string = '';
   currentWeekEnd: string = '';
@@ -77,29 +75,22 @@ export class ScheduleOptimizerComponent {
   }
 
   loadCurrentEmployeeSchedule() {
-    this.authService.currentUser.subscribe(user => {
-      if (user && user.companyId) {
-        const startDateTime = new Date(this.currentWeekStart);
-        startDateTime.setHours(0, 0, 0, 0);
-        const endDateTime = new Date(this.currentWeekEnd);
-        endDateTime.setHours(23, 59, 59, 999);
+    const startDateTime = new Date(this.currentWeekStart);
+    startDateTime.setHours(0, 0, 0, 0);
+    const endDateTime = new Date(this.currentWeekEnd);
+    endDateTime.setHours(23, 59, 59, 999);
 
-        this.scheduleService.getOptimizedSchedule(user.companyId, startDateTime.toISOString(), endDateTime.toISOString()).subscribe({
-          next: (response) => {
-            this.currentEmployeeShifts = response.shifts.filter(shift => shift.employeeName === `${user.name} ${user.surname}`);
-
-            this.optimizedShifts = response.shifts;
-            this.optimizationScore = response.score;
-            this.cdr.markForCheck();
-
-            this.updateTimelineData();
-          },
-          error: (err) => {
-            console.error('Failed to load employee schedule', err);
-          }
-        });
+    this.scheduleService.getMyShifts(startDateTime.toISOString(), endDateTime.toISOString()).subscribe({
+      next: (shifts) => {
+        this.currentEmployeeShifts = shifts;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        console.error('Failed to load employee schedule', err);
       }
     });
+
+    this.loadSchedule(this.currentWeekStart, this.currentWeekEnd);
   }
 
   loadSchedule(startDate?: string, endDate?: string) {
@@ -113,10 +104,9 @@ export class ScheduleOptimizerComponent {
         const endDateTime = new Date(end);
         endDateTime.setHours(23, 59, 59, 999);
 
-        this.scheduleService.getOptimizedSchedule(user.companyId, startDateTime.toISOString(), endDateTime.toISOString()).subscribe({
-          next: (response) => {
-            this.optimizedShifts = response.shifts;
-            this.optimizationScore = response.score;
+        this.scheduleService.getShiftsByCompany(user.companyId, startDateTime.toISOString(), endDateTime.toISOString()).subscribe({
+          next: (shifts) => {
+            this.shifts = shifts;
             this.cdr.markForCheck();
             this.updateTimelineData();
           },
@@ -128,8 +118,8 @@ export class ScheduleOptimizerComponent {
     });
   }
 
-  getEmployeeShiftsByDay(): Map<string, OptimizedShift[]> {
-    const grouped = new Map<string, OptimizedShift[]>();
+  getEmployeeShiftsByDay(): Map<string, Shift[]> {
+    const grouped = new Map<string, Shift[]>();
 
     const sortedShifts = [...this.currentEmployeeShifts].sort((a, b) =>
       new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
@@ -199,26 +189,29 @@ export class ScheduleOptimizerComponent {
     const employeeSet = new Set<string>();
     const locationSet = new Set<string>();
 
-    this.optimizedShifts.forEach((shift, index) => {
-      if (shift.employeeName && !employeeSet.has(shift.employeeName)) {
-        employeeSet.add(shift.employeeName);
-        this.groupsEmployee.add({ id: shift.employeeName, content: shift.employeeName });
+    this.shifts.forEach(shift => {
+      const employeeName = shift.assignedEmployeeName;
+      const location = this.getLocationLabel(shift);
+
+      if (employeeName && !employeeSet.has(employeeName)) {
+        employeeSet.add(employeeName);
+        this.groupsEmployee.add({ id: employeeName, content: employeeName });
       }
-      if (!locationSet.has(shift.location)) {
-        locationSet.add(shift.location);
-        this.groupsLocation.add({ id: shift.location, content: shift.location });
+      if (!locationSet.has(location)) {
+        locationSet.add(location);
+        this.groupsLocation.add({ id: location, content: location });
       }
 
       const start = new Date(shift.startTime);
       const end = new Date(shift.endTime);
-      const content = `<div>${shift.location}</div>`;
-      const contentLoc = `<div>${shift.employeeName || 'Nie przypisany'}</div>`;
+      const content = `<div>${location}</div>`;
+      const contentLoc = `<div>${employeeName || 'Nie przypisany'}</div>`;
       const style = `background-color: #7dd3fc; border-color: #7dd3fc; color: #1e293b;`;
 
-      if (shift.employeeName) {
+      if (employeeName) {
         this.itemsEmployee.add({
           id: shift.id,
-          group: shift.employeeName,
+          group: employeeName,
           content: content,
           start: start,
           end: end,
@@ -228,13 +221,17 @@ export class ScheduleOptimizerComponent {
 
       this.itemsLocation.add({
         id: shift.id,
-        group: shift.location,
+        group: location,
         content: contentLoc,
         start: start,
         end: end,
-        style: shift.employeeName ? style : 'background-color: #be123c; color: white;'
+        style: employeeName ? style : 'background-color: #be123c; color: white;'
       });
     });
+  }
+
+  getLocationLabel(shift: Shift): string {
+    return `${shift.branchOfficeName} – sala ${shift.roomNumber}`;
   }
 
   openCreateScheduleDialog(enterAnimationDuration: string, exitAnimationDuration: string): void {
@@ -290,10 +287,10 @@ export class ScheduleOptimizerComponent {
     }
   }
 
-  getShiftsByDay(): Map<string, OptimizedShift[]> {
-    const grouped = new Map<string, OptimizedShift[]>();
+  getShiftsByDay(): Map<string, Shift[]> {
+    const grouped = new Map<string, Shift[]>();
 
-    const sortedShifts = [...this.optimizedShifts].sort((a, b) =>
+    const sortedShifts = [...this.shifts].sort((a, b) =>
       new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
     );
 
@@ -313,7 +310,7 @@ export class ScheduleOptimizerComponent {
   }
 
   hasResults(): boolean {
-    return this.optimizedShifts.length > 0;
+    return this.shifts.length > 0;
   }
 
   onTabChange(index: number) {
