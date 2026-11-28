@@ -1,4 +1,4 @@
-export type DatabaseType = 'RELATIONAL' | 'OBJECT_RELATIONAL';
+export type DatabaseType = 'RELATIONAL' | 'OBJECT_RELATIONAL' | 'NOSQL';
 
 export interface DatabaseInfo {
   type: DatabaseType;

@@ -4,10 +4,13 @@ import java.sql.Connection;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import javax.sql.DataSource;
 
+import org.bson.Document;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,13 +25,15 @@ import org.springframework.web.bind.annotation.RestController;
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true")
 public class DatabaseController {
 
-    private final Map<DatabaseType, DataSource> dataSources;
+    private final Map<DatabaseType, BooleanSupplier> availabilityChecks;
 
     public DatabaseController(@Qualifier("relationalDataSource") DataSource relational,
-            @Qualifier("objectRelationalDataSource") DataSource objectRelational) {
-        this.dataSources = Map.of(
-                DatabaseType.RELATIONAL, relational,
-                DatabaseType.OBJECT_RELATIONAL, objectRelational);
+            @Qualifier("objectRelationalDataSource") DataSource objectRelational,
+            MongoTemplate mongoTemplate) {
+        this.availabilityChecks = Map.of(
+                DatabaseType.RELATIONAL, () -> isAvailable(relational),
+                DatabaseType.OBJECT_RELATIONAL, () -> isAvailable(objectRelational),
+                DatabaseType.NOSQL, () -> isAvailable(mongoTemplate));
     }
 
     public record DatabaseInfo(DatabaseType type, String label, boolean available) {
@@ -46,12 +51,22 @@ public class DatabaseController {
     }
 
     private boolean isAvailable(DatabaseType type) {
-        DataSource dataSource = dataSources.get(type);
-        if (dataSource == null) {
-            return false;
-        }
+        BooleanSupplier check = availabilityChecks.get(type);
+        return check != null && check.getAsBoolean();
+    }
+
+    private static boolean isAvailable(DataSource dataSource) {
         try (Connection connection = dataSource.getConnection()) {
             return connection.isValid(2);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private static boolean isAvailable(MongoTemplate mongoTemplate) {
+        try {
+            mongoTemplate.executeCommand(new Document("ping", 1));
+            return true;
         } catch (Exception ex) {
             return false;
         }

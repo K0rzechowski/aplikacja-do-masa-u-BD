@@ -150,10 +150,59 @@ Aplikacja może pracować na kilku bazach danych. Przełącza się je przyciskie
 |---|---|---|
 | Relacyjna (PostgreSQL + JPA) | `db`, port `5432` | tworzony przez Hibernate z encji |
 | Obiektowo-relacyjna (PostgreSQL + JDBC) | `db_or`, port `5433` | `docker/object-relational/01-schema.sql` |
+| NoSQL (MongoDB + MongoTemplate) | MongoDB Atlas, baza `masaze` | kolekcje dokumentów (poniżej) |
 
 Schemat obiektowo-relacyjny korzysta z typów złożonych (`address_t`, `opening_hours_t[]`), typu wyliczeniowego, zakresów `tstzrange` z ograniczeniami `EXCLUDE`, dziedziczenia tabel (`users` → `client` / `employee` / `admin`), a także z funkcji i wyzwalaczy. Skrypty schematu i danych przykładowych wykonują się przy pierwszym uruchomieniu kontenera `db_or`. Żeby wczytać je ponownie, usuń wolumen: `docker-compose down` i `docker volume rm docker_postgres_or_data`.
 
 Dane przykładowe w obu bazach mają te same identyfikatory i konta (hasło `Haslo123!`). Do bazy relacyjnej wczytuje się je ręcznie: `docker/seed-massages.sql`, a potem `docker/seed-sample-data.sql`.
+
+#### Baza NoSQL (MongoDB)
+
+Połączenie ustawia się w `backend-root/backend/src/main/resources/.env` (przy uruchomieniu przez Docker: w `docker/.env`):
+
+```dotenv
+MONGODB_URI=mongodb+srv://użytkownik:hasło@bd.elj5pi2.mongodb.net/
+MONGODB_DATABASE=masaze
+```
+
+W Atlasie w **Network Access** musi być dodany adres IP komputera, z którego działa backend.
+
+Dane odczytywane razem są osadzone w jednym dokumencie, a encje wyszukiwane niezależnie mają osobne kolekcje powiązane przez `ObjectId`:
+
+| Kolekcja | Zawartość |
+|---|---|
+| `companies` | firma z osadzonymi oddziałami (`branchOffices`), ich adresem, godzinami otwarcia (`openingHours`) i salami (`rooms`) |
+| `users` | wszyscy użytkownicy; dane roli w poddokumencie `admin` lub `employee` (z tablicą uprawnień `handledOfferIds`) |
+| `offers` | oferty firm (cena `Decimal128`, kopia nazwy masażu) |
+| `shifts` | zmiany z kopią `companyId`, `branchOfficeId` i `employeeName` (harmonogram to jedno zapytanie) |
+| `reservations` | rezerwacje z migawką masażu i ceny z chwili rezerwacji, osadzonymi notatkami (`notes`) i opinią (`review`) |
+| `massages` | katalog masaży ze skutecznością dla objawów (`symptoms`) |
+| `symptoms` | słownik objawów |
+
+Implementacja jest w `backend-root/backend/src/main/java/emino/backend/store/nosql`. Kopie danych (np. `employeeName`, `massageName`, `symptomName`) są aktualizowane przy zmianie oryginału, a operacje na kilku dokumentach działają w transakcjach MongoDB.
+
+**Identyfikatory.** Aplikacja używa liczbowych id, a dokumenty mają `ObjectId`. ObjectId mają postać `<prefiks kolekcji><numer>`, np. firma nr 2 to `652000000000000000000002`. Aplikacja widzi ostatnie 48 bitów ObjectId, czyli zwykły numer. Nowe dokumenty dostają ObjectId w tym samym formacie. Dokumenty z dowolnym innym ObjectId (np. nadanym przez sterownik) też działają: dostają większy numer, który wciąż mieści się w zakresie liczb JavaScriptu.
+
+| Prefiks | Kolekcja / obiekt |
+|---|---|
+| `65000000` | symptoms |
+| `65100000` | massages |
+| `65200000` | companies |
+| `65210000` | oddziały (`companies.branchOffices`) |
+| `65220000` | sale (`companies.branchOffices.rooms`) |
+| `65300000` | offers |
+| `65400000` | users |
+| `65500000` | shifts |
+| `65600000` | reservations |
+
+Test integracyjny warstwy NoSQL (tworzy i usuwa własną bazę `masaze_it`, wymaga replica setu do transakcji):
+
+```bash
+docker run -d --name mongo-it -p 27018:27017 mongo:7 --replSet rs0
+docker exec mongo-it mongosh --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+cd backend-root/backend
+MONGODB_TEST_URI='mongodb://localhost:27018/?directConnection=true' mvn test -Dtest=NoSqlStoresIT
+```
 
 ### Licencja
 

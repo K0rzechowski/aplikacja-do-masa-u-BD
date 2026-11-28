@@ -12,6 +12,9 @@ public interface EmployeeStore extends CrudStore<Employee, Long> {
 
     Optional<Employee> findByEmail(String email);
 
+    /** Czy do danej placówki (branch_office.id) jest przypisany jakikolwiek pracownik. */
+    boolean existsByBranchOfficeId(Long branchOfficeId);
+
     /** Pracownicy uprawnieni do danego masażu z oferty firmy (massage_for_company.id). */
     List<Employee> findByMassageId(Long massageId);
 }

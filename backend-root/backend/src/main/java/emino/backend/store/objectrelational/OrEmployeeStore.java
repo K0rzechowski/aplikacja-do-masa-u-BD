@@ -60,6 +60,12 @@ public class OrEmployeeStore extends OrStoreSupport implements EmployeeStore {
     }
 
     @Override
+    public boolean existsByBranchOfficeId(Long branchOfficeId) {
+        return exists("SELECT 1 FROM employee WHERE branch_office_id = :branchOfficeId",
+                Map.of("branchOfficeId", branchOfficeId));
+    }
+
+    @Override
     public Optional<Employee> findByEmail(String email) {
         return first(find(EMPLOYEES + " AND u.email = CAST(:email AS citext)", Map.of("email", email)));
     }

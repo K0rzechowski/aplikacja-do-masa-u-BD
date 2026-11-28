@@ -17,6 +17,7 @@ import emino.backend.models.Room;
 import emino.backend.store.BranchOfficeStore;
 import emino.backend.store.CompanyOpenTimeStore;
 import emino.backend.store.CompanyStore;
+import emino.backend.store.EmployeeStore;
 import emino.backend.store.RoomStore;
 import lombok.RequiredArgsConstructor;
 
@@ -28,6 +29,7 @@ public class BranchOfficeService {
     private final CompanyStore companyRepository;
     private final CompanyOpenTimeStore openTimeRepository;
     private final RoomStore roomRepository;
+    private final EmployeeStore employeeRepository;
 
     public Optional<BranchOffice> getBranchOfficeById(Long id) {
         return branchOfficeRepository.findById(id);
@@ -83,6 +85,9 @@ public class BranchOfficeService {
 
     public void removeBranchOffice(Long branchOfficeId, Admin admin) {
         BranchOffice branchOffice = getBranchOfficeForAdmin(branchOfficeId, admin);
+        if (employeeRepository.existsByBranchOfficeId(branchOfficeId)) {
+            throw new IllegalStateException("Nie można usunąć placówki, do której są przypisani pracownicy");
+        }
         branchOfficeRepository.delete(branchOffice);
     }
 

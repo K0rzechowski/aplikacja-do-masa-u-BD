@@ -12,6 +12,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.mongodb.MongoDatabaseFactory;
+import org.springframework.data.mongodb.MongoTransactionManager;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.orm.jpa.JpaTransactionManager;
@@ -24,7 +26,8 @@ import jakarta.persistence.EntityManagerFactory;
  * <ul>
  *   <li>relacyjne (spring.datasource.*) – obsługiwane przez JPA/Hibernate,</li>
  *   <li>obiektowo-relacyjne (app.datasource.object-relational.*) – obsługiwane przez JDBC,
- *       bo korzysta z typów złożonych, tablic, zakresów i dziedziczenia tabel PostgreSQL.</li>
+ *       bo korzysta z typów złożonych, tablic, zakresów i dziedziczenia tabel PostgreSQL,</li>
+ *   <li>NoSQL (spring.data.mongodb.*) – MongoDB obsługiwane przez MongoTemplate (konfiguracja w MongoConfig).</li>
  * </ul>
  */
 @Configuration
@@ -66,9 +69,12 @@ public class DataSourceConfig {
     @Bean
     @Primary
     public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactory,
-            @Qualifier("objectRelationalDataSource") DataSource objectRelationalDataSource) {
+            @Qualifier("objectRelationalDataSource") DataSource objectRelationalDataSource,
+            MongoDatabaseFactory mongoDatabaseFactory) {
         return new RoutingTransactionManager(Map.of(
                 DatabaseType.RELATIONAL, new JpaTransactionManager(entityManagerFactory),
-                DatabaseType.OBJECT_RELATIONAL, new DataSourceTransactionManager(objectRelationalDataSource)));
+                DatabaseType.OBJECT_RELATIONAL, new DataSourceTransactionManager(objectRelationalDataSource),
+                // Transakcje wielodokumentowe – wymagają replica setu (Atlas spełnia ten warunek)
+                DatabaseType.NOSQL, new MongoTransactionManager(mongoDatabaseFactory)));
     }
 }

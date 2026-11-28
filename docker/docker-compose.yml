@@ -19,6 +19,9 @@ services:
       - OR_DATASOURCE_URL=jdbc:postgresql://db_or:5432/${OR_POSTGRES_DB:-massages_or}
       - OR_DATASOURCE_USERNAME=${POSTGRES_USER}
       - OR_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
+      # Baza NoSQL – MongoDB Atlas (dane dostępowe w docker/.env)
+      - MONGODB_URI=${MONGODB_URI}
+      - MONGODB_DATABASE=${MONGODB_DATABASE:-masaze}
     ports:
       - 8080:8080
   
