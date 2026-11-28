@@ -99,9 +99,31 @@ public class NoSqlBranchOfficeStore extends NoSqlStoreSupport implements BranchO
         deleteById(branchOffice.getId());
     }
 
+    /**
+     * Usunięcie oddziału usuwa też zmiany jego sal (jak ON DELETE CASCADE w schemacie relacyjnym),
+     * ale jest odrzucane, gdy któraś z tych zmian ma rezerwacje.
+     */
     @Override
+    @Transactional
     public void deleteById(Long id) {
         ObjectId branchId = oid(Kind.BRANCH_OFFICE, id);
+        Document owner = findOne(Kind.COMPANY, query(Criteria.where(BRANCH_ID).is(branchId)));
+        if (owner == null) {
+            return;
+        }
+        List<ObjectId> roomIds = NoSqlValues.embedded(owner, "branchOffices").stream()
+                .filter(branch -> branchId.equals(branch.getObjectId(ID)))
+                .flatMap(branch -> NoSqlValues.embedded(branch, "rooms").stream())
+                .map(room -> room.getObjectId(ID))
+                .toList();
+        List<ObjectId> shiftIds = ids(Kind.SHIFT, new Criteria().orOperator(
+                Criteria.where("branchOfficeId").is(branchId), in("roomId", roomIds)));
+        if (!shiftIds.isEmpty()) {
+            if (exists(Kind.RESERVATION, query(in("shiftId", shiftIds)))) {
+                throw new IllegalStateException("Nie można usunąć placówki, której zmiany mają rezerwacje");
+            }
+            remove(Kind.SHIFT, query(in(ID, shiftIds)));
+        }
         updateFirst(Kind.COMPANY, query(Criteria.where(BRANCH_ID).is(branchId)),
                 new Update().pull("branchOffices", new Document(ID, branchId)));
     }

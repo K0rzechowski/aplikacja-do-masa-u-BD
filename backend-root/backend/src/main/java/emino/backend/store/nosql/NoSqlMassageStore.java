@@ -69,7 +69,12 @@ public class NoSqlMassageStore extends NoSqlStoreSupport implements MassageStore
 
     @Override
     public void deleteById(Long id) {
-        remove(Kind.MASSAGE, byId(oid(Kind.MASSAGE, id)));
+        ObjectId massageId = oid(Kind.MASSAGE, id);
+        // Jak brak ON DELETE CASCADE przy massage_for_company.massage_id w schemacie relacyjnym
+        if (exists(Kind.OFFER, query(Criteria.where("massageId").is(massageId)))) {
+            throw new IllegalStateException("Nie można usunąć masażu, który występuje w ofertach firm");
+        }
+        remove(Kind.MASSAGE, byId(massageId));
     }
 
     @Override

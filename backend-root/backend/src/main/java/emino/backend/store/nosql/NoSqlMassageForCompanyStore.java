@@ -78,6 +78,10 @@ public class NoSqlMassageForCompanyStore extends NoSqlStoreSupport implements Ma
     @Transactional
     public void deleteById(Long id) {
         ObjectId offerId = oid(Kind.OFFER, id);
+        // Jak ON DELETE RESTRICT w schemacie relacyjnym
+        if (exists(Kind.RESERVATION, query(Criteria.where("offerId").is(offerId)))) {
+            throw new IllegalStateException("Nie można usunąć masażu, na który istnieją rezerwacje");
+        }
         remove(Kind.OFFER, byId(offerId));
         // Uprawnienia pracowników do usuniętej oferty
         updateMulti(Kind.USER, query(Criteria.where("employee.handledOfferIds").is(offerId)),

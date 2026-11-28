@@ -49,9 +49,13 @@ public class NoSqlRoomStore extends NoSqlStoreSupport implements RoomStore {
                         .filterArray(Criteria.where("room._id").is(id)));
                 return room;
             }
-            // Sala przeniesiona do innego oddziału
+            // Sala przeniesiona do innego oddziału – jej zmiany niosą kopię oddziału i firmy
             deleteById(room.getId());
             pushRoom(branchId, id, room.getRoomNumber());
+            Document newOwner = findOne(Kind.COMPANY, query(Criteria.where(BRANCH_ID).is(branchId)));
+            updateMulti(Kind.SHIFT, query(Criteria.where("roomId").is(id)), new Update()
+                    .set("branchOfficeId", branchId)
+                    .set("companyId", newOwner == null ? null : newOwner.getObjectId(ID)));
             return room;
         }
         ObjectId id = nextEmbeddedId(Kind.ROOM);

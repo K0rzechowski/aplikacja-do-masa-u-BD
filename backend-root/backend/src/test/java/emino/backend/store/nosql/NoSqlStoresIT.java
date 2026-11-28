@@ -1,6 +1,7 @@
 package emino.backend.store.nosql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -336,14 +337,96 @@ class NoSqlStoresIT {
         assertThat(rooms.findAll()).isEmpty();
         openTimes.deleteById(1L);
         assertThat(openTimes.existsById(1L)).isFalse();
+
+        // Oddział i oferta mają rezerwację – usunięcie jest odrzucane, dopóki rezerwacja istnieje
+        assertThatThrownBy(() -> branches.deleteById(1L)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> offers.deleteById(1L)).isInstanceOf(IllegalStateException.class);
+        reservations.deleteById(MongoIds.toLong(FOREIGN_RESERVATION_ID));
+
         branches.deleteById(1L);
         assertThat(branches.findAll()).isEmpty();
+        assertThat(shifts.findAll()).isEmpty();
 
         recommendations.deleteBySymptomId(1L);
         assertThat(massages.findBySymptom(symptoms.findById(1L).orElseThrow())).isEmpty();
 
         offers.deleteById(1L);
         assertThat(employees.findById(2L).orElseThrow().getMassagesToHandle()).isEmpty();
+    }
+
+    @Test
+    void deletingEmployeeClearsReferencesInShiftsAndReservations() {
+        employees.deleteById(2L);
+
+        assertThat(employees.findById(2L)).isEmpty();
+        Document shift = mongo.findById(id("65500000", 1), Document.class, "shifts");
+        assertThat(shift.get("employeeId")).isNull();
+        assertThat(shift.get("employeeName")).isNull();
+        Document reservation = mongo.findById(FOREIGN_RESERVATION_ID, Document.class, "reservations");
+        assertThat(reservation.get("employeeId")).isNull();
+        assertThat(shifts.findByAssignedEmployeeIdAndStartTimeBetween(2L,
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2027, 1, 1, 0, 0))).isEmpty();
+    }
+
+    @Test
+    void rejectsMassageDeletionWhileOffersExist() {
+        assertThatThrownBy(() -> massages.deleteById(1L)).isInstanceOf(IllegalStateException.class);
+        assertThat(massages.findById(1L)).isPresent();
+    }
+
+    @Test
+    void rejectsCompanyDeletionWithStaffOrReservations() {
+        assertThatThrownBy(() -> companies.deleteById(1L)).isInstanceOf(IllegalStateException.class);
+        assertThat(companies.findById(1L)).isPresent();
+        assertThat(shifts.findAll()).hasSize(1);
+
+        employees.deleteById(2L);
+        admins.deleteById(3L);
+        // Pozostała rezerwacja zmiany tej firmy
+        assertThatThrownBy(() -> companies.deleteById(1L)).isInstanceOf(IllegalStateException.class);
+        assertThat(companies.findById(1L)).isPresent();
+    }
+
+
+    @Test
+    void rejectsSecondNoteForTheSameReservation() {
+        Reservation reservation = reservations.findById(MongoIds.toLong(FOREIGN_RESERVATION_ID)).orElseThrow();
+        NoteFromVisit second = NoteFromVisit.builder().reservation(reservation).content("Druga")
+                .dateOfCreation(LocalDate.now()).build();
+
+        assertThatThrownBy(() -> notes.save(second)).isInstanceOf(IllegalStateException.class);
+
+        Document stored = mongo.findById(FOREIGN_RESERVATION_ID, Document.class, "reservations");
+        assertThat(stored.getList("notes", Document.class)).hasSize(1);
+    }
+
+    @Test
+    void movingRoomUpdatesBranchAndCompanyOfItsShifts() {
+        Company other = companies.save(Company.builder().name("Inna").city("Gdańsk").build());
+        BranchOffice branch = branches.save(BranchOffice.builder().name("Inna Centrala").city("Gdańsk")
+                .address("Długa 1").company(other).build());
+        Room room = rooms.findById(1L).orElseThrow();
+        room.setBranchOffice(branch);
+        rooms.save(room);
+
+        Document shift = mongo.findById(id("65500000", 1), Document.class, "shifts");
+        assertThat(shift.getObjectId("branchOfficeId")).isEqualTo(MongoIds.of(MongoIds.Kind.BRANCH_OFFICE, branch.getId()));
+        assertThat(shift.getObjectId("companyId")).isEqualTo(MongoIds.of(MongoIds.Kind.COMPANY, other.getId()));
+        assertThat(shifts.findByBranchOfficeCompanyIdAndStartTimeBetween(other.getId(),
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2027, 1, 1, 0, 0))).hasSize(1);
+    }
+
+    @Test
+    void deletingCompanyRemovesItsOffersAndShifts() {
+        employees.deleteById(2L);
+        admins.deleteById(3L);
+        reservations.deleteById(MongoIds.toLong(FOREIGN_RESERVATION_ID));
+
+        companies.deleteById(1L);
+
+        assertThat(companies.findAll()).isEmpty();
+        assertThat(offers.findAll()).isEmpty();
+        assertThat(shifts.findAll()).isEmpty();
     }
 
     @Test

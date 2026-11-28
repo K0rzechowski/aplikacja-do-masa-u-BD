@@ -115,6 +115,9 @@ public class MassageService {
         var massage = massageCompanyRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono danego masażu"));
 
+        // Najpierw usunięcie oferty (może zostać odrzucone przez rezerwacje), dopiero potem obraz
+        massageCompanyRepository.deleteById(id);
+
         if (massage.getImageUrl() != null) {
             try {
                 cloudinaryService.deleteImage(massage.getImageUrl());
@@ -122,8 +125,6 @@ public class MassageService {
                 System.err.println("Błąd podczas usuwania obrazu z Cloudinary: " + e.getMessage());
             }
         }
-
-        massageCompanyRepository.deleteById(id);
     }
 
     @Transactional

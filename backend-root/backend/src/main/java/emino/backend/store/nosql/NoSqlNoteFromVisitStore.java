@@ -46,10 +46,19 @@ public class NoSqlNoteFromVisitStore extends NoSqlStoreSupport implements NoteFr
         Document reservation = findOne(Kind.RESERVATION, byId(id));
         int count = embedded(reservation, "notes").size();
 
-        if (note.getId() == null || count == 0) {
-            updateFirst(Kind.RESERVATION, byId(id), new Update().push("notes", new Document()
-                    .append("content", note.getContent())
-                    .append("dateOfCreation", creationDate(note.getDateOfCreation()))));
+        Update push = new Update().push("notes", new Document()
+                .append("content", note.getContent())
+                .append("dateOfCreation", creationDate(note.getDateOfCreation())));
+        if (note.getId() == null) {
+            // Jedna notatka na rezerwację (jak UNIQUE reservation_id w schemacie relacyjnym);
+            // warunek w zapytaniu sprawia, że sprawdzenie i dopisanie są jedną operacją
+            long matched = mongo.updateFirst(query(Criteria.where(ID).is(id).and("notes.0").exists(false)),
+                    push, Kind.RESERVATION.collection()).getMatchedCount();
+            if (matched == 0) {
+                throw new IllegalStateException("Do tej wizyty istnieje już notatka");
+            }
+        } else if (count == 0) {
+            updateFirst(Kind.RESERVATION, byId(id), push);
         } else {
             updateFirst(Kind.RESERVATION, byId(id),
                     new Update().set("notes." + (count - 1) + ".content", note.getContent()));

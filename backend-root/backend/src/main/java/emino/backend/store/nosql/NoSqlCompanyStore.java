@@ -1,5 +1,6 @@
 package emino.backend.store.nosql;
 
+import static emino.backend.store.nosql.NoSqlValues.embedded;
 import static emino.backend.store.nosql.NoSqlValues.equalsIgnoreCase;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import emino.backend.models.Company;
 import emino.backend.store.CompanyStore;
@@ -67,10 +69,37 @@ public class NoSqlCompanyStore extends NoSqlStoreSupport implements CompanyStore
         deleteById(company.getId());
     }
 
-    /** Usunięcie dokumentu firmy usuwa też jej osadzone oddziały, sale i godziny otwarcia. */
+    /**
+     * Usunięcie dokumentu firmy usuwa też jej osadzone oddziały, sale i godziny otwarcia oraz oferty
+     * i zmiany (jak ON DELETE CASCADE w schemacie relacyjnym). Jest odrzucane, gdy firma ma
+     * administratorów lub pracowników albo gdy istnieją rezerwacje jej zmian lub ofert.
+     */
     @Override
+    @Transactional
     public void deleteById(Long id) {
-        remove(Kind.COMPANY, byId(oid(Kind.COMPANY, id)));
+        ObjectId companyId = oid(Kind.COMPANY, id);
+        Document company = findOne(Kind.COMPANY, byId(companyId));
+        if (company == null) {
+            return;
+        }
+        List<ObjectId> branchIds = embedded(company, "branchOffices").stream()
+                .map(branch -> branch.getObjectId(ID)).toList();
+        boolean hasStaff = exists(Kind.USER, query(new Criteria().orOperator(
+                Criteria.where("admin.companyId").is(companyId),
+                Criteria.where("employee.companyId").is(companyId),
+                in("employee.branchOfficeId", branchIds))));
+        if (hasStaff) {
+            throw new IllegalStateException("Nie można usunąć firmy, która ma administratorów lub pracowników");
+        }
+        List<ObjectId> shiftIds = ids(Kind.SHIFT, Criteria.where("companyId").is(companyId));
+        List<ObjectId> offerIds = ids(Kind.OFFER, Criteria.where("companyId").is(companyId));
+        if (exists(Kind.RESERVATION, query(new Criteria().orOperator(
+                in("shiftId", shiftIds), in("offerId", offerIds))))) {
+            throw new IllegalStateException("Nie można usunąć firmy, której zmiany lub oferty mają rezerwacje");
+        }
+        remove(Kind.SHIFT, query(in(ID, shiftIds)));
+        remove(Kind.OFFER, query(in(ID, offerIds)));
+        remove(Kind.COMPANY, byId(companyId));
     }
 
     @Override

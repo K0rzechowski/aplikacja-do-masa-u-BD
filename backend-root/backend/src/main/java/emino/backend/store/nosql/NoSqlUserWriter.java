@@ -93,8 +93,25 @@ public class NoSqlUserWriter extends NoSqlStoreSupport {
         return user;
     }
 
+    @Transactional
     public void deleteById(Long id) {
-        remove(Kind.USER, byId(oid(Kind.USER, id)));
+        ObjectId userId = oid(Kind.USER, id);
+        if (userId == null) {
+            return;
+        }
+        detachEmployee(userId);
+        remove(Kind.USER, byId(userId));
+    }
+
+    /**
+     * Odpowiednik ON DELETE SET NULL: zmiany i rezerwacje usuwanego pracownika zostają, ale
+     * tracą skopiowane odniesienie do niego (employeeId, employeeName).
+     */
+    void detachEmployee(ObjectId employeeId) {
+        updateMulti(Kind.SHIFT, query(Criteria.where("employeeId").is(employeeId)),
+                new Update().set("employeeId", null).set("employeeName", null));
+        updateMulti(Kind.RESERVATION, query(Criteria.where("employeeId").is(employeeId)),
+                new Update().set("employeeId", null));
     }
 
     private ObjectId companyOfBranch(ObjectId branchId) {

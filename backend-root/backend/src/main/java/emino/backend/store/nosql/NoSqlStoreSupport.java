@@ -64,6 +64,13 @@ abstract class NoSqlStoreSupport {
         return mongo.findOne(query, Document.class, kind.collection());
     }
 
+    /** Identyfikatory dokumentów spełniających warunek (bez pobierania pozostałych pól). */
+    protected List<ObjectId> ids(Kind kind, Criteria criteria) {
+        Query query = query(criteria);
+        query.fields().include(ID);
+        return find(kind, query).stream().map(doc -> doc.getObjectId(ID)).toList();
+    }
+
     protected boolean exists(Kind kind, Query query) {
         return mongo.exists(query, kind.collection());
     }

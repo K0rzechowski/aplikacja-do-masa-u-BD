@@ -3,9 +3,11 @@ package emino.backend.store.nosql;
 import java.util.List;
 import java.util.Optional;
 
+import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import emino.backend.models.Company;
 import emino.backend.models.Employee;
@@ -49,8 +51,14 @@ public class NoSqlEmployeeStore extends NoSqlStoreSupport implements EmployeeSto
     }
 
     @Override
+    @Transactional
     public void deleteById(Long id) {
-        remove(Kind.USER, query(employees().and(ID).is(oid(Kind.USER, id))));
+        ObjectId employeeId = oid(Kind.USER, id);
+        if (employeeId == null) {
+            return;
+        }
+        writer.detachEmployee(employeeId);
+        remove(Kind.USER, query(employees().and(ID).is(employeeId)));
     }
 
     @Override
