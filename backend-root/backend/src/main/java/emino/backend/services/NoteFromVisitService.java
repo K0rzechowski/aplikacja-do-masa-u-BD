@@ -10,18 +10,18 @@ import emino.backend.dto.NoteFromVisitDto;
 import emino.backend.models.NoteFromVisit;
 import emino.backend.models.Reservation;
 import emino.backend.models.User;
-import emino.backend.repositories.NoteFromVisitRepository;
-import emino.backend.repositories.ReservationRepository;
-import emino.backend.repositories.UserRepository;
+import emino.backend.store.NoteFromVisitStore;
+import emino.backend.store.ReservationStore;
+import emino.backend.store.UserStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class NoteFromVisitService {
 
-    private final ReservationRepository reservationRepository;
-    private final UserRepository userRespository;
-    private final NoteFromVisitRepository noteRepository;
+    private final ReservationStore reservationRepository;
+    private final UserStore userRespository;
+    private final NoteFromVisitStore noteRepository;
 
     public Optional<NoteFromVisit> getNoteById(Long id) {
         return noteRepository.findById(id);

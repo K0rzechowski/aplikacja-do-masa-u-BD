@@ -21,9 +21,9 @@ import emino.backend.exception.DuplicateEmailException;
 import emino.backend.exception.RecaptchaException;
 import emino.backend.models.Admin;
 import emino.backend.models.Employee;
-import emino.backend.repositories.AdminRepository;
-import emino.backend.repositories.EmployeeRepository;
-import emino.backend.repositories.UserRepository;
+import emino.backend.store.AdminStore;
+import emino.backend.store.EmployeeStore;
+import emino.backend.store.UserStore;
 import emino.backend.services.RecaptchaService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,9 +37,9 @@ import lombok.RequiredArgsConstructor;
 public class AuthenticationController {
     
     private final AuthenticationService authService;
-    private final AdminRepository adminRepository;
-    private final EmployeeRepository employeeRepository;
-    private final UserRepository userRepository;
+    private final AdminStore adminRepository;
+    private final EmployeeStore employeeRepository;
+    private final UserStore userRepository;
     private final RecaptchaService recaptchaService;
 
     @PostMapping("/register")

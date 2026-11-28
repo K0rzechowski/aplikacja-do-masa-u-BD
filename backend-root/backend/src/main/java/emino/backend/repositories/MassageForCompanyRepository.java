@@ -1,5 +1,6 @@
 package emino.backend.repositories;
 
+import emino.backend.store.MassageForCompanyStore;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,7 +13,7 @@ import emino.backend.models.Company;
 import emino.backend.models.Massage;
 import emino.backend.models.MassageForCompany;
 
-public interface MassageForCompanyRepository extends JpaRepository<MassageForCompany, Long> {
+public interface MassageForCompanyRepository extends JpaRepository<MassageForCompany, Long>, MassageForCompanyStore {
     
     // Optional<MassageForCompany> findByName(String name);
     Optional<MassageForCompany> findByMassage(Massage massage);

@@ -10,14 +10,14 @@ import org.springframework.stereotype.Service;
 import emino.backend.dto.CompanyDto;
 import emino.backend.exception.DuplicateCompanyException;
 import emino.backend.models.Company;
-import emino.backend.repositories.CompanyRepository;
+import emino.backend.store.CompanyStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class CompanyService {
     
-    private final CompanyRepository companyRepository;
+    private final CompanyStore companyRepository;
 
     public Company createCompany(CompanyDto request) {
 
@@ -44,7 +44,7 @@ public class CompanyService {
     public List<Company> getAll() {
         return companyRepository.findAll().stream()
             .sorted(Comparator
-                .comparing(Company::getCity)
+                .comparing(Company::getCity, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Company::getName))
             .collect(Collectors.toList());
     } 

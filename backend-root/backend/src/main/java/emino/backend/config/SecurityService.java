@@ -8,17 +8,17 @@ import emino.backend.exception.AccessDeniedException;
 import emino.backend.models.Admin;
 import emino.backend.models.Employee;
 import emino.backend.models.User;
-import emino.backend.repositories.AdminRepository;
-import emino.backend.repositories.EmployeeRepository;
-import emino.backend.repositories.UserRepository;
+import emino.backend.store.AdminStore;
+import emino.backend.store.EmployeeStore;
+import emino.backend.store.UserStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class SecurityService {
-    private final AdminRepository adminRepository;
-    private final EmployeeRepository employeeRepository;
-    private final UserRepository userRepository;
+    private final AdminStore adminRepository;
+    private final EmployeeStore employeeRepository;
+    private final UserStore userRepository;
 
     public Admin getCurrentAdmin() {
         Authentication authentication;

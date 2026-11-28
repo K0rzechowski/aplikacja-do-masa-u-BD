@@ -7,9 +7,9 @@ import org.springframework.stereotype.Service;
 
 import emino.backend.dto.SymptomDto;
 import emino.backend.models.Symptom;
-import emino.backend.repositories.MassageForSymptomRepository;
-import emino.backend.repositories.MassageRepository;
-import emino.backend.repositories.SymptomRepository;
+import emino.backend.store.MassageForSymptomStore;
+import emino.backend.store.MassageStore;
+import emino.backend.store.SymptomStore;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -17,9 +17,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SymptomService {
     
-    private final MassageRepository massageRepository;
-    private final SymptomRepository symptomRepository;
-    private final MassageForSymptomRepository msRepository;
+    private final MassageStore massageRepository;
+    private final SymptomStore symptomRepository;
+    private final MassageForSymptomStore msRepository;
 
     public List<Symptom> getAll() {
         return symptomRepository.findAll();

@@ -19,10 +19,10 @@ import emino.backend.models.BranchOffice;
 import emino.backend.models.Employee;
 import emino.backend.models.MassageForCompany;
 import emino.backend.models.UserRole;
-import emino.backend.repositories.BranchOfficeRepository;
-import emino.backend.repositories.CompanyRepository;
-import emino.backend.repositories.EmployeeRepository;
-import emino.backend.repositories.MassageForCompanyRepository;
+import emino.backend.store.BranchOfficeStore;
+import emino.backend.store.CompanyStore;
+import emino.backend.store.EmployeeStore;
+import emino.backend.store.MassageForCompanyStore;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 
@@ -30,10 +30,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmployeeService {
     
-    private final EmployeeRepository emplRepository;
-    private final CompanyRepository companyRepository;
-    private final BranchOfficeRepository branchOfficeRepository;
-    private final MassageForCompanyRepository massageRepository;
+    private final EmployeeStore emplRepository;
+    private final CompanyStore companyRepository;
+    private final BranchOfficeStore branchOfficeRepository;
+    private final MassageForCompanyStore massageRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final GenerateCustomPassword passwordGenerator;
@@ -70,7 +70,7 @@ public class EmployeeService {
             .branchOffice(branchOffice)
             .build();
 
-        if (!employee.getCompany().equals(admin.getCompany())) {
+        if (!employee.getCompany().getId().equals(admin.getCompany().getId())) {
             throw new AccessDeniedException("Nie można dodać pracownika do innej firmy");
         }
 
@@ -83,7 +83,7 @@ public class EmployeeService {
                 MassageForCompany massage = massageRepository.findById(massageId)
                     .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono danego masażu"));
 
-                if (!massage.getCompany().equals(admin.getCompany())) {
+                if (!massage.getCompany().getId().equals(admin.getCompany().getId())) {
                     throw new AccessDeniedException("Nie można przypisać masażu innej firmy do pracownika");
                 }
 
@@ -123,7 +123,7 @@ public class EmployeeService {
             employee.setBranchOffice(getBranchOfficeOfCompany(request.getBranchOfficeId(), admin));
         }
 
-        if (!employee.getCompany().equals(admin.getCompany())) {
+        if (!employee.getCompany().getId().equals(admin.getCompany().getId())) {
             throw new AccessDeniedException("Nie można edytować pracownika innej firmy");
         }
      
@@ -133,7 +133,7 @@ public class EmployeeService {
                 MassageForCompany massage = massageRepository.findById(massageId)
                     .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono danego masażu"));
 
-                if (!massage.getCompany().equals(admin.getCompany())) {
+                if (!massage.getCompany().getId().equals(admin.getCompany().getId())) {
                     throw new AccessDeniedException("Nie można przypisać masażu innej firmy do pracownika");
                 }
 

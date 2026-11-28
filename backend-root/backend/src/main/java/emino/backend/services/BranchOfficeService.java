@@ -14,20 +14,22 @@ import emino.backend.models.BranchOffice;
 import emino.backend.models.Company;
 import emino.backend.models.CompanyOpenTime;
 import emino.backend.models.Room;
-import emino.backend.repositories.BranchOfficeRepository;
-import emino.backend.repositories.CompanyOpenTimeRepository;
-import emino.backend.repositories.CompanyRepository;
-import emino.backend.repositories.RoomRepository;
+import emino.backend.store.BranchOfficeStore;
+import emino.backend.store.CompanyOpenTimeStore;
+import emino.backend.store.CompanyStore;
+import emino.backend.store.EmployeeStore;
+import emino.backend.store.RoomStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class BranchOfficeService {
 
-    private final BranchOfficeRepository branchOfficeRepository;
-    private final CompanyRepository companyRepository;
-    private final CompanyOpenTimeRepository openTimeRepository;
-    private final RoomRepository roomRepository;
+    private final BranchOfficeStore branchOfficeRepository;
+    private final CompanyStore companyRepository;
+    private final CompanyOpenTimeStore openTimeRepository;
+    private final RoomStore roomRepository;
+    private final EmployeeStore employeeRepository;
 
     public Optional<BranchOffice> getBranchOfficeById(Long id) {
         return branchOfficeRepository.findById(id);
@@ -83,6 +85,9 @@ public class BranchOfficeService {
 
     public void removeBranchOffice(Long branchOfficeId, Admin admin) {
         BranchOffice branchOffice = getBranchOfficeForAdmin(branchOfficeId, admin);
+        if (employeeRepository.existsByBranchOfficeId(branchOfficeId)) {
+            throw new IllegalStateException("Nie można usunąć placówki, do której są przypisani pracownicy");
+        }
         branchOfficeRepository.delete(branchOffice);
     }
 
