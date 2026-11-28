@@ -389,6 +389,24 @@ class NoSqlStoresIT {
 
 
     @Test
+    void uniqueIndexRejectsSecondActiveReservationOfShift() {
+        // Ten sam indeks, który trzeba utworzyć w Atlasie (patrz README)
+        mongo.getCollection("reservations").createIndex(new Document("shiftId", 1),
+                new com.mongodb.client.model.IndexOptions().unique(true).name("reservation_one_active_per_shift")
+                        .partialFilterExpression(new Document("status", new Document("$in", List.of("pending", "confirmed")))));
+        Reservation second = Reservation.builder().customer(users.findById(1L).orElseThrow())
+                .shift(shifts.findById(1L).orElseThrow()).massage(offers.findById(1L).orElseThrow())
+                .status(Status.RESERVED).build();
+
+        assertThatThrownBy(() -> reservations.save(second))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .satisfies(ex -> assertThat(new emino.backend.exception.GlobalExceptionHandler()
+                        .handleDataIntegrityViolation((org.springframework.dao.DataIntegrityViolationException) ex)
+                        .getBody().getBody().getDetail())
+                        .isEqualTo("Dana wizyta już została zarezerwowana"));
+    }
+
+    @Test
     void rejectsSecondNoteForTheSameReservation() {
         Reservation reservation = reservations.findById(MongoIds.toLong(FOREIGN_RESERVATION_ID)).orElseThrow();
         NoteFromVisit second = NoteFromVisit.builder().reservation(reservation).content("Druga")

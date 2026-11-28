@@ -53,13 +53,16 @@ export class DatabaseService {
     });
   }
 
-  /** Przełącza na następną dostępną bazę i przeładowuje aplikację, żeby pobrać dane od nowa. */
+  /**
+   * Przełącza na następną dostępną bazę i przeładowuje aplikację, żeby pobrać dane od nowa.
+   * Gdy wybrana baza jest niedostępna (np. po awarii), wybiera pierwszą dostępną.
+   */
   switchToNext(): void {
     const available = this.databasesSubject.value.filter(db => db.available);
-    if (available.length < 2) {
+    const index = available.findIndex(db => db.type === this.current);
+    if (available.length === 0 || (index !== -1 && available.length === 1)) {
       return;
     }
-    const index = available.findIndex(db => db.type === this.current);
     const next = available[(index + 1) % available.length];
     localStorage.setItem(STORAGE_KEY, next.type);
     window.location.reload();

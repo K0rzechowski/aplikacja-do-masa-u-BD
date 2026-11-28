@@ -195,6 +195,19 @@ Implementacja jest w `backend-root/backend/src/main/java/emino/backend/store/nos
 | `65500000` | shifts |
 | `65600000` | reservations |
 
+Indeks do utworzenia ręcznie w bazie `masaze` (aplikacja go nie tworzy) – najwyżej jedna aktywna rezerwacja na zmianę, odpowiednik `reservation_one_active_per_shift` z bazy obiektowo-relacyjnej. Bez niego dwie równoległe rezerwacje tej samej zmiany mogą obie się powieść:
+
+```js
+db.reservations.createIndex(
+  { shiftId: 1 },
+  {
+    unique: true,
+    name: "reservation_one_active_per_shift",
+    partialFilterExpression: { status: { $in: ["pending", "confirmed"] } }
+  }
+)
+```
+
 Test integracyjny warstwy NoSQL (tworzy i usuwa własną bazę `masaze_it`, wymaga replica setu do transakcji):
 
 ```bash

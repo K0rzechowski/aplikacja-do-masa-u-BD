@@ -2,6 +2,7 @@ package emino.backend.exception;
 
 import java.sql.SQLException;
 
+import org.springframework.core.NestedRuntimeException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
@@ -11,8 +12,6 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-
-import com.sun.jdi.request.DuplicateRequestException;
 
 import emino.backend.database.DatabaseUnavailableException;
 
@@ -44,8 +43,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
     }
 
-    @ExceptionHandler(DuplicateRequestException.class)
-    public ResponseEntity<ErrorResponse> handleDuplicateReservationException(DuplicateRequestException ex) {
+    @ExceptionHandler(DuplicateReservationException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateReservationException(DuplicateReservationException ex) {
         ErrorResponse errorResponse = ErrorResponse.builder(ex, HttpStatus.CONFLICT, "Dana wizyta już została zarezerwowana")
             .build();
 
@@ -62,9 +61,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        String message = "23P01".equals(sqlState(ex))
-            ? "Termin koliduje z inną zmianą"
-            : "Podane dane są już w użyciu";
+        String message;
+        if ("23P01".equals(sqlState(ex))) {
+            message = "Termin koliduje z inną zmianą";
+        } else if (violatesActiveReservationIndex(ex)) {
+            // Unikalny indeks reservation_one_active_per_shift (PostgreSQL i MongoDB)
+            message = "Dana wizyta już została zarezerwowana";
+        } else {
+            message = "Podane dane są już w użyciu";
+        }
         ErrorResponse errorResponse = ErrorResponse.builder(ex, HttpStatus.CONFLICT, message)
             .build();
 
@@ -123,6 +128,14 @@ public class GlobalExceptionHandler {
             }
         }
         return null;
+    }
+
+    private static boolean violatesActiveReservationIndex(Throwable ex) {
+        String message = ex.getMessage();
+        Throwable cause = ex instanceof NestedRuntimeException nested ? nested.getMostSpecificCause() : ex.getCause();
+        String causeMessage = cause == null ? null : cause.getMessage();
+        return (message != null && message.contains("reservation_one_active_per_shift"))
+            || (causeMessage != null && causeMessage.contains("reservation_one_active_per_shift"));
     }
 
     private static String sqlState(Throwable ex) {
