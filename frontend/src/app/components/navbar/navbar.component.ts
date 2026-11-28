@@ -7,6 +7,8 @@ import { AuthenticationRequest } from '../../models/auth/authenticationRequest';
 import { AsyncPipe } from '@angular/common';
 import { CompanyService } from '../../services/company.service';
 import { Company } from '../../models/company';
+import { DatabaseService } from '../../services/database.service';
+import { DatabaseInfo } from '../../models/database';
 
 @Component({
   selector: 'app-navbar',
@@ -29,9 +31,14 @@ export class NavbarComponent {
     return this.companyService.currentCompany;
   }
 
+  get currentDatabase$(): Observable<DatabaseInfo | undefined> {
+    return this.databaseService.currentDatabase;
+  }
+
   constructor(
     private authService: AuthenticationService,
     private companyService: CompanyService,
+    private databaseService: DatabaseService,
     private router: Router
   ) {
     this.companyService.getAll().subscribe((data: Company[]) => {
@@ -42,5 +49,9 @@ export class NavbarComponent {
   setCurrentCompany(company: Company) {
     this.companyService.setCurrentCompany(company);
     this.router.navigate([company.city, company.name, 'massages']);
+  }
+
+  switchDatabase() {
+    this.databaseService.switchToNext();
   }
 }

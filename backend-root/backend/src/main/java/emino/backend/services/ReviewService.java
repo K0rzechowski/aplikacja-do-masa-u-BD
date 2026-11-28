@@ -12,16 +12,16 @@ import emino.backend.models.Reservation;
 import emino.backend.models.Review;
 import emino.backend.models.Status;
 import emino.backend.models.User;
-import emino.backend.repositories.ReservationRepository;
-import emino.backend.repositories.ReviewRepository;
+import emino.backend.store.ReservationStore;
+import emino.backend.store.ReviewStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
 
-    private final ReviewRepository reviewRepository;
-    private final ReservationRepository reservationRepository;
+    private final ReviewStore reviewRepository;
+    private final ReservationStore reservationRepository;
 
     public Optional<Review> getReviewById(Long id) {
         return reviewRepository.findById(id);

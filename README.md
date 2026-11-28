@@ -142,6 +142,19 @@ Zatrzymanie kontenerów:
 docker-compose stop
 ```
 
+### Bazy danych
+
+Aplikacja może pracować na kilku bazach danych. Przełącza się je przyciskiem **Baza: …** w pasku nawigacji. Wybór zapisuje się w przeglądarce i trafia do backendu w nagłówku `X-Database`.
+
+| Baza | Kontener | Schemat |
+|---|---|---|
+| Relacyjna (PostgreSQL + JPA) | `db`, port `5432` | tworzony przez Hibernate z encji |
+| Obiektowo-relacyjna (PostgreSQL + JDBC) | `db_or`, port `5433` | `docker/object-relational/01-schema.sql` |
+
+Schemat obiektowo-relacyjny korzysta z typów złożonych (`address_t`, `opening_hours_t[]`), typu wyliczeniowego, zakresów `tstzrange` z ograniczeniami `EXCLUDE`, dziedziczenia tabel (`users` → `client` / `employee` / `admin`), a także z funkcji i wyzwalaczy. Skrypty schematu i danych przykładowych wykonują się przy pierwszym uruchomieniu kontenera `db_or`. Żeby wczytać je ponownie, usuń wolumen: `docker-compose down` i `docker volume rm docker_postgres_or_data`.
+
+Dane przykładowe w obu bazach mają te same identyfikatory i konta (hasło `Haslo123!`). Do bazy relacyjnej wczytuje się je ręcznie: `docker/seed-massages.sql`, a potem `docker/seed-sample-data.sql`.
+
 ### Licencja
 
 Ten projekt jest udostępniany na licencji **GNU General Public License v3.0** — szczegóły w pliku [`LICENSE`](LICENSE).

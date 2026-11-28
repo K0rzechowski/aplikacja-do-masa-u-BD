@@ -20,12 +20,12 @@ import emino.backend.models.Massage;
 import emino.backend.models.MassageForCompany;
 import emino.backend.models.MassageForSymptom;
 import emino.backend.models.Symptom;
-import emino.backend.repositories.CompanyRepository;
-import emino.backend.repositories.EmployeeRepository;
-import emino.backend.repositories.MassageForCompanyRepository;
-import emino.backend.repositories.MassageForSymptomRepository;
-import emino.backend.repositories.MassageRepository;
-import emino.backend.repositories.SymptomRepository;
+import emino.backend.store.CompanyStore;
+import emino.backend.store.EmployeeStore;
+import emino.backend.store.MassageForCompanyStore;
+import emino.backend.store.MassageForSymptomStore;
+import emino.backend.store.MassageStore;
+import emino.backend.store.SymptomStore;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -33,12 +33,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MassageService {
     
-    private final MassageRepository massageRepository;
-    private final MassageForCompanyRepository massageCompanyRepository;
-    private final SymptomRepository symptomRepository;
-    private final EmployeeRepository emplRepository;
-    private final CompanyRepository companyRepository;
-    private final MassageForSymptomRepository msRepository;
+    private final MassageStore massageRepository;
+    private final MassageForCompanyStore massageCompanyRepository;
+    private final SymptomStore symptomRepository;
+    private final EmployeeStore emplRepository;
+    private final CompanyStore companyRepository;
+    private final MassageForSymptomStore msRepository;
     private final CloudinaryService cloudinaryService;
     
     public List<MassageForCompany> getMassagesByCompany(Long companyId) {
@@ -101,7 +101,7 @@ public class MassageService {
             .company(company)
             .build();
 
-        if (!massageToCreate.getCompany().equals(admin.getCompany())) {
+        if (!massageToCreate.getCompany().getId().equals(admin.getCompany().getId())) {
             throw new AccessDeniedException("Nie można dodać masażu do nie swojej firmy");
         }
 
@@ -145,7 +145,7 @@ public class MassageService {
             massageForCompany.setPrice(request.getPrice());
         }
 
-        if (!massageForCompany.getCompany().equals(admin.getCompany())) {
+        if (!massageForCompany.getCompany().getId().equals(admin.getCompany().getId())) {
             throw new AccessDeniedException("Nie można dodać masażu do nie swojej firmy");
         }
 
@@ -172,7 +172,7 @@ public class MassageService {
 
         return associations.stream()
             .flatMap(ms -> ms.getMassage().getMassagesForCompany().stream()
-                .filter(mfc -> city == null || mfc.getCompany().getCity().equalsIgnoreCase(city))
+                .filter(mfc -> city == null || city.equalsIgnoreCase(mfc.getCompany().getCity()))
                 .map(mfc -> MassageSymptomDto.builder()
                     .massageId(ms.getMassage().getId())
                     .massageName(ms.getMassage().getName())

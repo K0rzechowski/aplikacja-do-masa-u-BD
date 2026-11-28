@@ -12,8 +12,8 @@ import emino.backend.mail.GenerateCustomPassword;
 import emino.backend.models.Admin;
 import emino.backend.models.Employee;
 import emino.backend.models.UserRole;
-import emino.backend.repositories.AdminRepository;
-import emino.backend.repositories.CompanyRepository;
+import emino.backend.store.AdminStore;
+import emino.backend.store.CompanyStore;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 
@@ -21,8 +21,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AdminService {
     
-    private final AdminRepository adminRepository;
-    private final CompanyRepository companyRepository;
+    private final AdminStore adminRepository;
+    private final CompanyStore companyRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final GenerateCustomPassword passwordGenerator;

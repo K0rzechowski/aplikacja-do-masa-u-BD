@@ -8,6 +8,7 @@ services:
     container_name: backend
     depends_on:
       - db
+      - db_or
     env_file:
       - .env
     environment:
@@ -15,6 +16,9 @@ services:
       - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - OR_DATASOURCE_URL=jdbc:postgresql://db_or:5432/${OR_POSTGRES_DB:-massages_or}
+      - OR_DATASOURCE_USERNAME=${POSTGRES_USER}
+      - OR_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
     ports:
       - 8080:8080
   
@@ -41,5 +45,23 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  # Baza obiektowo-relacyjna. Skrypty z docker-entrypoint-initdb.d wykonują się
+  # tylko przy pierwszym uruchomieniu (pusty wolumen postgres_or_data).
+  db_or:
+    image: postgres:16
+    container_name: db_or
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${OR_POSTGRES_DB:-massages_or}
+    ports:
+      - 5433:5432
+    volumes:
+      - postgres_or_data:/var/lib/postgresql/data
+      - ./object-relational/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./seed-massages.sql:/docker-entrypoint-initdb.d/02-seed-massages.sql:ro
+      - ./object-relational/03-seed-sample-data.sql:/docker-entrypoint-initdb.d/03-seed-sample-data.sql:ro
+
 volumes:
   postgres_data:
+  postgres_or_data:

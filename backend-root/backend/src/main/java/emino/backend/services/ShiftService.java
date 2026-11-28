@@ -17,20 +17,20 @@ import emino.backend.models.Employee;
 import emino.backend.models.Room;
 import emino.backend.models.Shift;
 import emino.backend.models.Status;
-import emino.backend.repositories.CompanyOpenTimeRepository;
-import emino.backend.repositories.ReservationRepository;
-import emino.backend.repositories.RoomRepository;
-import emino.backend.repositories.ShiftRepository;
+import emino.backend.store.CompanyOpenTimeStore;
+import emino.backend.store.ReservationStore;
+import emino.backend.store.RoomStore;
+import emino.backend.store.ShiftStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ShiftService {
 
-    private final ShiftRepository shiftRepository;
-    private final CompanyOpenTimeRepository openTimeRepository;
-    private final RoomRepository roomRepository;
-    private final ReservationRepository reservationRepository;
+    private final ShiftStore shiftRepository;
+    private final CompanyOpenTimeStore openTimeRepository;
+    private final RoomStore roomRepository;
+    private final ReservationStore reservationRepository;
 
     public Optional<Shift> getShiftById(Long shiftId) {
         return shiftRepository.findById(shiftId);

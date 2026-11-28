@@ -15,14 +15,14 @@ import emino.backend.models.Admin;
 import emino.backend.models.Employee;
 import emino.backend.models.User;
 import emino.backend.models.UserRole;
-import emino.backend.repositories.UserRepository;
+import emino.backend.store.UserStore;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService {
     
-    private final UserRepository userRepository;
+    private final UserStore userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;

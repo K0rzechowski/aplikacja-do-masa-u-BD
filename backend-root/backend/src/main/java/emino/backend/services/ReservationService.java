@@ -14,12 +14,12 @@ import emino.backend.models.Reservation;
 import emino.backend.models.Shift;
 import emino.backend.models.Status;
 import emino.backend.models.User;
-import emino.backend.repositories.CompanyRepository;
-import emino.backend.repositories.EmployeeRepository;
-import emino.backend.repositories.MassageForCompanyRepository;
-import emino.backend.repositories.ReservationRepository;
-import emino.backend.repositories.ShiftRepository;
-import emino.backend.repositories.UserRepository;
+import emino.backend.store.CompanyStore;
+import emino.backend.store.EmployeeStore;
+import emino.backend.store.MassageForCompanyStore;
+import emino.backend.store.ReservationStore;
+import emino.backend.store.ShiftStore;
+import emino.backend.store.UserStore;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 
@@ -27,12 +27,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ReservationService {
 
-    private final ReservationRepository reservationRepository;
-    private final EmployeeRepository emplRepository;
-    private final CompanyRepository companyRepository;
-    private final MassageForCompanyRepository massageRepository;
-    private final ShiftRepository shiftRepository;
-    private final UserRepository userRepository;
+    private final ReservationStore reservationRepository;
+    private final EmployeeStore emplRepository;
+    private final CompanyStore companyRepository;
+    private final MassageForCompanyStore massageRepository;
+    private final ShiftStore shiftRepository;
+    private final UserStore userRepository;
     private final EmailService emailService;
 
     public Optional<Reservation> getReservationById(Long id) {
@@ -50,7 +50,7 @@ public class ReservationService {
     }
 
     public Reservation createReservation(ReservationDto request) throws MessagingException {
-        if (reservationRepository.findByStatusAndShiftId(request.getStatus(), request.getShift().getId()).isPresent()) {
+        if (reservationRepository.findByStatusAndShiftId(Status.RESERVED,request.getShift().getId()).isPresent()) {
             throw new DuplicateReservationException("Dana wizyta już została zarezerwowana");
         }
 
